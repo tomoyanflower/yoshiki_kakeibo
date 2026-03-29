@@ -278,8 +278,17 @@ body{font-family:var(--font);background:var(--bg);color:var(--txt);min-height:10
           <span style="font-size:.82rem;color:var(--blue);font-weight:700;letter-spacing:1.5px" id="key-show">-</span>
         </div>
         <div class="srow">
-          <span style="font-size:.78rem;color:var(--txt3);line-height:1.6;flex:1;margin-right:12px">別のデバイスで同じ合言葉を入力するとデータが共有されるよ！</span>
+          <span style="font-size:.78rem;color:var(--txt3);line-height:1.6;flex:1;margin-right:12px">合言葉でこのデバイスにデータが保存されます</span>
           <button class="btn-sm" onclick="changeKey()">変更</button>
+        </div>
+        <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border)">
+          <p style="font-size:.78rem;color:var(--txt2);margin-bottom:10px;font-weight:700">📤 別のデバイスにデータを移す</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn-sm" onclick="exportData()" style="background:var(--blue-l);border-color:rgba(79,142,247,.3);color:var(--blue2)">📋 データをコピー</button>
+            <button class="btn-sm" onclick="importData()" style="background:var(--green-l);border-color:rgba(34,197,94,.3);color:#15803d">📥 データを貼り付け</button>
+          </div>
+          <p style="font-size:.72rem;color:var(--txt3);margin-top:8px;line-height:1.6">① このデバイスで「データをコピー」<br>② 別のデバイスで同じURLを開いて「データを貼り付け」</p>
+          <div id="export-fb" style="font-size:.78rem;font-weight:700;margin-top:6px;min-height:16px"></div>
         </div>
       </div>
     </div>
@@ -302,44 +311,38 @@ const CL=[{id:"red",lbl:"🔴 今すぐやること！",cls:"cl-red",items:[{id:
 let uKey="";
 let ST={transactions:[...SEED],checks:{},budgets:{rent:50000,gas:3000,electric:3000,savings:10000,food:18000,"eat-out":8000,transport:6000,daily:5000,sub:10000,other:5000}};
 
-function lk(k){return"kb6_"+k}
+function lk(k){return"kb7_"+k}
 function saveLocal(){try{localStorage.setItem(lk(uKey),JSON.stringify(ST))}catch(e){}}
 function loadLocal(){try{const s=localStorage.getItem(lk(uKey));if(s){ST=JSON.parse(s);return true}}catch(e){}return false}
 
 function setSyn(s,l){document.getElementById("sdot").className="dot "+s;document.getElementById("slbl").textContent=l}
 
-async function cloudLoad(){
+function cloudLoad(){
   if(!uKey)return;
   setSyn("busy","読み込み中...");
-  try{
-    const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:1000,system:"Storage. storage_get:KEY return JSON or NULL. storage_set:KEY:VAL return OK. Only the value, nothing else.",messages:[{role:"user",content:"storage_get:kb6_"+uKey}]})});
-    const d=await r.json();
-    const t=(d.content?.[0]?.text||"").trim();
-    if(t&&t!=="NULL"){try{const p=JSON.parse(t);if(p&&Array.isArray(p.transactions)){ST=p;saveLocal();setSyn("ok","同期済み ✓");return}}catch(e){}}
-    await cloudSave();
-  }catch(e){setSyn("off","オフライン");loadLocal()}
+  const ok=loadLocal();
+  if(ok){setSyn("ok","保存済み ✓");}
+  else{// 初回：SEEDを保存
+    saveLocal();setSyn("ok","準備完了 ✓");
+  }
 }
 
-async function cloudSave(){
+function cloudSave(){
   if(!uKey)return;
-  setSyn("busy","保存中...");
   saveLocal();
-  try{
-    await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:100,system:"Storage. storage_get:KEY return JSON or NULL. storage_set:KEY:VAL return OK. Only the value, nothing else.",messages:[{role:"user",content:"storage_set:kb6_"+uKey+":"+JSON.stringify(ST)}]})});
-    setSyn("ok","同期済み ✓");
-  }catch(e){setSyn("off","オフライン（ローカル保存済み）")}
+  setSyn("ok","保存済み ✓");
 }
 
-async function doSync(){if(!uKey){showModal();return}await cloudLoad();renderAll()}
+function doSync(){if(!uKey){showModal();return}cloudLoad();renderAll()}
 
 function showModal(){document.getElementById("modal").style.display="flex";setTimeout(()=>document.getElementById("key-in").focus(),120)}
 function hideModal(){document.getElementById("modal").style.display="none"}
 async function doSetup(){
   const k=document.getElementById("key-in").value.trim().replace(/\s+/g,"");
   if(k.length<4){alert("合言葉は4文字以上にしてください！");return}
-  uKey=k;localStorage.setItem("kb6_key",uKey);
+  uKey=k;localStorage.setItem("kb7_key",uKey);
   document.getElementById("key-show").textContent=uKey;
-  hideModal();await cloudLoad();renderAll()
+  hideModal();cloudLoad();renderAll()
 }
 function changeKey(){if(confirm("合言葉を変えると別のデータになります。本当に変更しますか？")){document.getElementById("key-in").value="";showModal()}}
 
@@ -370,9 +373,9 @@ window.addEventListener("load",async()=>{
   buildMonths();
   document.getElementById("f-date").value=new Date().toISOString().split("T")[0];
   document.getElementById("key-in").addEventListener("keydown",e=>{if(e.key==="Enter")doSetup()});
-  uKey=localStorage.getItem("kb6_key")||"";
+  uKey=localStorage.getItem("kb7_key")||"";
   if(!uKey){renderAll();showModal()}
-  else{document.getElementById("key-show").textContent=uKey;await cloudLoad();renderAll()}
+  else{document.getElementById("key-show").textContent=uKey;cloudLoad();renderAll()}
 });
 
 function goPage(id,btn){
@@ -413,7 +416,7 @@ function renderHome(){
   tl.innerHTML=s2.length?s2.map(t=>{const cc=C[t.category]||C.other;const day=parseInt(t.date.split("-")[2]);return`<div class="tx"><span class="tx-d">${day}日</span><span class="tx-b b-${t.category}">${cc.e} ${cc.l}</span><span class="tx-n">${t.note}</span><span class="tx-a ${t.type}">${t.type==="income"?"+":"-"}¥${t.amount.toLocaleString()}</span><button class="tx-x" onclick="delTx(${t.id})">🗑</button></div>`}).join(''):'<div class="empty">📭 この月の記録はまだありません<br>「記録」タブから入力しよう！</div>'
 }
 
-async function addTx(mode){
+function addTx(mode){
   const date=document.getElementById("f-date").value;
   const amt=parseInt(document.getElementById("f-amt").value);
   const cat=document.getElementById("f-cat").value;
@@ -426,10 +429,10 @@ async function addTx(mode){
   fb.style.color="var(--green)";fb.textContent=`✅ ${type==="income"?"収入":"支出"} ¥${amt.toLocaleString()} を記録しました！`;
   document.getElementById("f-amt").value="";document.getElementById("f-note").value="";
   setTimeout(()=>fb.textContent="",2800);
-  await cloudSave();renderHome()
+  cloudSave();renderHome()
 }
 
-async function delTx(id){ST.transactions=ST.transactions.filter(t=>t.id!==id);await cloudSave();renderHome()}
+function delTx(id){ST.transactions=ST.transactions.filter(t=>t.id!==id);cloudSave();renderHome()}
 
 function renderChecklist(){
   const body=document.getElementById("cl-body");body.innerHTML="";
@@ -446,17 +449,48 @@ function renderChecklist(){
   })
 }
 
-async function toggleCheck(id){ST.checks[id]=!ST.checks[id];renderChecklist();await cloudSave()}
+function toggleCheck(id){ST.checks[id]=!ST.checks[id];renderChecklist();await cloudSave()}
 
 function renderBudgetPage(){
   document.getElementById("bgrid").innerHTML=ECATS.map(cat=>`<div class="bi"><div class="bi-cat">${C[cat].e} ${C[cat].l}</div><div class="bi-row"><input type="number" class="bi-inp" id="bi-${cat.replace("-","_")}" value="${ST.budgets[cat]||""}" placeholder="0" inputmode="numeric"><span class="bi-yen">円</span></div></div>`).join("")
 }
 
-async function saveBudget(){
+function saveBudget(){
   ECATS.forEach(cat=>{const el=document.getElementById("bi-"+cat.replace("-","_"));if(el){const v=parseInt(el.value);ST.budgets[cat]=isNaN(v)?0:v}});
-  await cloudSave();
+  cloudSave();
   const fb=document.getElementById("b-fb");fb.style.color="var(--green)";fb.textContent="✅ 保存・クラウドに同期しました！";
   setTimeout(()=>fb.textContent="",2800)
+}
+
+function exportData(){
+  const txt=JSON.stringify(ST);
+  const fb=document.getElementById("export-fb");
+  if(navigator&&navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(()=>{
+      fb.style.color="#16a34a";fb.textContent="✅ コピーしました！別デバイスで「貼り付け」をタップ";
+      setTimeout(()=>fb.textContent="",5000);
+    }).catch(()=>fbCopy(txt,fb));
+  }else{fbCopy(txt,fb);}
+}
+function fbCopy(txt,fb){
+  const ta=document.createElement("textarea");
+  ta.value=txt;ta.style.cssText="position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:90%;max-width:500px;height:160px;z-index:9999;font-size:11px;padding:10px;border:2px solid #4f8ef7;border-radius:8px;background:#fff;color:#000";
+  document.body.appendChild(ta);ta.focus();ta.select();
+  try{document.execCommand("copy");fb.style.color="#16a34a";fb.textContent="✅ コピーしました！";}
+  catch(e){fb.style.color="#ef4444";fb.textContent="テキストを全選択してコピーしてください";}
+  setTimeout(()=>{if(ta.parentNode)ta.parentNode.removeChild(ta);fb.textContent="";},3500);
+}
+function importData(){
+  const input=prompt("コピーしたデータを貼り付けてください：");
+  if(!input||!input.trim())return;
+  try{
+    const d=JSON.parse(input.trim());
+    if(!d||!Array.isArray(d.transactions))throw new Error("invalid");
+    ST=d;cloudSave();renderAll();
+    const fb=document.getElementById("export-fb");
+    fb.style.color="#16a34a";fb.textContent="✅ データを読み込みました！";
+    setTimeout(()=>fb.textContent="",3000);
+  }catch(e){alert("データの形式が正しくありません。もう一度コピーからやり直してください。");}
 }
 </script>
 </body>
