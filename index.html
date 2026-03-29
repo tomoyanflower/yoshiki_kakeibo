@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>かけいぼ</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="かけいぼ">
+<meta name="theme-color" content="#4f8ef7">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+:root{
+  --bg:#f0f4ff;--bg2:#fff;--bg3:#f8faff;
+  --blue:#4f8ef7;--blue2:#2563eb;--blue-l:#e8f0fe;
+  --green:#22c55e;--green-l:#dcfce7;
+  --red:#ef4444;--red-l:#fee2e2;
+  --orange:#f97316;--orange-l:#ffedd5;
+  --yellow:#eab308;--yellow-l:#fef9c3;
+  --purple:#a855f7;--purple-l:#f3e8ff;
+  --teal:#14b8a6;--teal-l:#ccfbf1;
+  --pink:#ec4899;--pink-l:#fce7f3;
+  --txt:#1e293b;--txt2:#64748b;--txt3:#94a3b8;
+  --border:#e2e8f0;
+  --shadow:0 2px 12px rgba(79,142,247,.10);
+  --r:16px;--r2:10px;
+  --font:"Noto Sans JP",sans-serif;
+}
+html,body{height:100%;overflow-x:hidden}
+body{font-family:var(--font);background:var(--bg);color:var(--txt);min-height:100vh}
+.hdr{position:sticky;top:0;z-index:100;background:linear-gradient(135deg,#4f8ef7,#6366f1);padding-top:env(safe-area-inset-top);box-shadow:0 2px 16px rgba(79,142,247,.3)}
+.hdr-row{max-width:900px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;padding:13px 16px;gap:12px}
+.app-name{font-size:1.15rem;font-weight:900;color:#fff}
+.app-sub{font-size:.68rem;color:rgba(255,255,255,.75);margin-top:1px}
+.sync-pill{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.35);border-radius:20px;padding:7px 13px;font-size:.75rem;font-weight:700;color:#fff;cursor:pointer;transition:all .2s;white-space:nowrap}
+.sync-pill:hover{background:rgba(255,255,255,.35)}
+.dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.dot.ok{background:#4ade80}.dot.busy{background:#fde047;animation:blink .7s infinite}.dot.off{background:#fca5a5}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.bnav{position:fixed;bottom:0;left:0;right:0;z-index:100;background:#fff;border-top:1px solid var(--border);display:flex;box-shadow:0 -4px 16px rgba(79,142,247,.08);padding-bottom:env(safe-area-inset-bottom)}
+.bn{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 2px 8px;border:none;background:none;font-family:var(--font);font-size:.63rem;font-weight:700;color:var(--txt3);cursor:pointer;transition:all .15s}
+.bn .ic{font-size:1.3rem;line-height:1}
+.bn.on{color:var(--blue)}
+.wrap{max-width:900px;margin:0 auto;padding:16px 14px calc(74px + env(safe-area-inset-bottom))}
+.page{display:none}.page.on{display:block}
+.msel{width:100%;padding:12px 40px 12px 16px;background:#fff;border:2px solid var(--border);border-radius:var(--r2);color:var(--txt);font-family:var(--font);font-size:.95rem;font-weight:700;outline:none;cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2364748b' d='M6 8L1 3h10z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;box-shadow:var(--shadow);margin-bottom:14px}
+.msel option{background:#fff;color:var(--txt)}
+.scards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.sc{background:#fff;border-radius:var(--r);padding:14px 12px;text-align:center;box-shadow:var(--shadow)}
+.sc.inc{background:linear-gradient(135deg,#f0fdf4,#dcfce7);border-left:4px solid var(--green)}
+.sc.exp{background:linear-gradient(135deg,#fff1f2,#fee2e2);border-left:4px solid var(--red)}
+.sc.bal{background:linear-gradient(135deg,#eff6ff,var(--blue-l));border-left:4px solid var(--blue)}
+.sc-lbl{font-size:.68rem;color:var(--txt2);font-weight:700;margin-bottom:5px}
+.sc-val{font-size:1.2rem;font-weight:900;line-height:1}
+.sc.inc .sc-val{color:#16a34a}.sc.exp .sc-val{color:var(--red)}.sc.bal .sc-val{color:var(--blue2)}
+.sc-val.neg{color:var(--red)!important}
+.card{background:#fff;border:1px solid var(--border);border-radius:var(--r);margin-bottom:12px;overflow:hidden;box-shadow:var(--shadow)}
+.card-h{padding:13px 16px;font-size:.88rem;font-weight:900;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:7px;color:var(--txt2);background:var(--bg3)}
+.card-b{padding:14px 16px}
+.pb{margin-bottom:10px}.pb:last-child{margin-bottom:0}
+.pb-top{display:flex;justify-content:space-between;font-size:.73rem;font-weight:700;color:var(--txt2);margin-bottom:4px}
+.pb-track{height:8px;background:var(--bg);border-radius:99px;overflow:hidden;border:1px solid var(--border)}
+.pb-fill{height:100%;border-radius:99px;transition:width .4s ease}
+.catlist{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ci{display:flex;align-items:center;gap:8px;padding:9px 11px;background:var(--bg3);border-radius:var(--r2);border:1px solid var(--border)}
+.ci-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.ci-name{font-size:.77rem;color:var(--txt2);flex:1}
+.ci-amt{font-size:.87rem;font-weight:900;color:var(--txt)}
+.txlist{overflow-y:auto;max-height:360px}
+.txlist::-webkit-scrollbar{width:4px}
+.txlist::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+.tx{display:flex;align-items:center;padding:10px 16px;border-bottom:1px solid var(--border);gap:8px}
+.tx:last-child{border-bottom:none}.tx:hover{background:var(--bg3)}
+.tx-d{font-size:.72rem;color:var(--txt3);width:30px;flex-shrink:0;font-weight:700}
+.tx-b{font-size:.67rem;padding:3px 8px;border-radius:10px;font-weight:700;white-space:nowrap;flex-shrink:0}
+.tx-n{flex:1;font-size:.81rem;color:var(--txt);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.tx-a{font-weight:900;font-size:.9rem;white-space:nowrap;flex-shrink:0}
+.tx-a.income{color:#16a34a}.tx-a.expense{color:var(--red)}
+.tx-x{background:none;border:none;color:var(--txt3);cursor:pointer;font-size:.85rem;padding:2px 5px;flex-shrink:0;border-radius:4px;transition:all .15s}
+.tx-x:hover{color:var(--red);background:var(--red-l)}
+.empty{text-align:center;color:var(--txt3);padding:32px 16px;font-size:.85rem;line-height:2}
+.b-income{background:#dcfce7;color:#15803d}
+.b-rent{background:var(--purple-l);color:#7e22ce}
+.b-gas{background:var(--orange-l);color:#c2410c}
+.b-electric{background:var(--yellow-l);color:#a16207}
+.b-savings{background:var(--teal-l);color:#0f766e}
+.b-food{background:#fef3c7;color:#92400e}
+.b-eat-out{background:var(--red-l);color:#b91c1c}
+.b-transport{background:var(--blue-l);color:#1d4ed8}
+.b-daily{background:var(--green-l);color:#15803d}
+.b-sub{background:var(--pink-l);color:#be185d}
+.b-other{background:#f1f5f9;color:var(--txt2)}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.fg{display:flex;flex-direction:column;gap:5px}
+.fg label{font-size:.73rem;font-weight:700;color:var(--txt2)}
+.fg input,.fg select{padding:11px 12px;background:#fff;border:2px solid var(--border);border-radius:var(--r2);color:var(--txt);font-family:var(--font);font-size:16px;outline:none;transition:border-color .15s;width:100%;box-shadow:0 1px 4px rgba(0,0,0,.04)}
+.fg input:focus,.fg select:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(79,142,247,.12)}
+.btn-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{padding:13px;border:none;border-radius:var(--r2);font-family:var(--font);font-size:.95rem;font-weight:900;cursor:pointer;transition:all .15s;width:100%;box-shadow:var(--shadow)}
+.btn:active{transform:scale(.97)}
+.btn-g{background:linear-gradient(135deg,#16a34a,#22c55e);color:#fff}
+.btn-r{background:linear-gradient(135deg,#dc2626,#ef4444);color:#fff}
+.btn-b{background:linear-gradient(135deg,var(--blue2),var(--blue));color:#fff}
+.fb{min-height:18px;text-align:center;font-size:.8rem;font-weight:700;margin-top:10px}
+.tips{background:var(--blue-l);border:1px solid rgba(79,142,247,.2);border-radius:var(--r2);padding:13px 15px;font-size:.81rem;color:#1e40af;line-height:2}
+.prog-box{background:#fff;border:1px solid var(--border);border-radius:var(--r);padding:16px;margin-bottom:14px;box-shadow:var(--shadow)}
+.prog-big{font-size:2.2rem;font-weight:900;color:var(--blue);line-height:1}
+.cl-sec{margin-bottom:12px}
+.cl-hdr{font-size:.86rem;font-weight:900;padding:9px 13px;border-radius:var(--r2);margin-bottom:8px}
+.cl-red{background:var(--red-l);color:#b91c1c}
+.cl-orange{background:var(--orange-l);color:#c2410c}
+.cl-green{background:var(--green-l);color:#15803d}
+.cli{display:flex;align-items:flex-start;gap:10px;padding:11px 13px;border-radius:var(--r2);margin-bottom:6px;background:var(--bg3);cursor:pointer;border:2px solid transparent;transition:all .15s}
+.cli:hover{border-color:var(--blue);background:var(--blue-l)}
+.cli.done{background:var(--green-l);border-color:rgba(34,197,94,.3)}
+.clbox{width:22px;height:22px;border-radius:6px;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;transition:all .15s;font-size:.8rem;font-weight:900}
+.cli.done .clbox{background:var(--green);border-color:var(--green);color:#fff}
+.cl-txt{flex:1;font-size:.85rem;line-height:1.5;color:var(--txt)}
+.cli.done .cl-txt{text-decoration:line-through;color:var(--txt3)}
+.cl-sub{font-size:.72rem;color:var(--txt3);margin-top:2px}
+.bgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bi{padding:12px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--r2)}
+.bi-cat{font-size:.73rem;color:var(--txt2);font-weight:700;margin-bottom:7px}
+.bi-row{display:flex;align-items:center;gap:6px}
+.bi-inp{flex:1;padding:9px 10px;background:#fff;border:2px solid var(--border);border-radius:7px;color:var(--txt);font-family:var(--font);font-size:14px;outline:none;transition:border-color .15s}
+.bi-inp:focus{border-color:var(--blue)}
+.bi-yen{font-size:.78rem;color:var(--txt3)}
+.hint-box{background:var(--blue-l);border:1px solid rgba(79,142,247,.2);border-radius:var(--r2);padding:14px 16px;margin-top:12px;font-size:.81rem;color:#1e3a8a;line-height:2.2}
+.modal-bg{position:fixed;inset:0;background:rgba(30,41,59,.5);backdrop-filter:blur(4px);z-index:999;display:flex;align-items:center;justify-content:center;padding:20px}
+.modal{background:#fff;border:1px solid var(--border);border-radius:20px;padding:28px;max-width:360px;width:100%;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.15)}
+.modal h2{font-size:1.15rem;font-weight:900;color:var(--txt);margin-bottom:8px}
+.modal p{font-size:.82rem;color:var(--txt2);line-height:1.7;margin-bottom:18px}
+.key-inp{width:100%;padding:12px;background:var(--bg3);border:2px solid var(--blue);border-radius:var(--r2);color:var(--txt);font-family:var(--font);font-size:16px;text-align:center;font-weight:900;letter-spacing:3px;outline:none;margin-bottom:8px}
+.key-hint{font-size:.73rem;color:var(--txt3);margin-bottom:16px;line-height:1.6}
+.srow{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--border)}
+.srow:last-child{border-bottom:none}
+.btn-sm{background:var(--bg3);border:1px solid var(--border);color:var(--txt2);padding:7px 14px;border-radius:8px;font-family:var(--font);font-size:.78rem;font-weight:700;cursor:pointer;transition:all .15s}
+.btn-sm:hover{border-color:var(--blue);color:var(--blue)}
+@media(min-width:600px){
+  .catlist{grid-template-columns:repeat(3,1fr)}
+  .bgrid{grid-template-columns:repeat(3,1fr)}
+  .sc-val{font-size:1.45rem}
+  .txlist{max-height:440px}
+}
+@media(min-width:900px){
+  .catlist{grid-template-columns:repeat(4,1fr)}
+  .wrap{padding-left:20px;padding-right:20px}
+}
+</style>
+</head>
+<body>
+
+<div id="modal" class="modal-bg" style="display:none">
+  <div class="modal">
+    <div style="font-size:3rem;margin-bottom:12px">&#128273;</div>
+    <h2>合言葉を入力してね</h2>
+    <p>スマホ・iPad・PCで<strong>同じ合言葉</strong>を使えば、どこからでも同じデータを見られるよ！</p>
+    <input id="key-in" class="key-inp" maxlength="24" placeholder="合言葉を入力" autocomplete="off" spellcheck="false">
+    <div class="key-hint">英数字・ひらがな・カタカナ何でもOK（4文字以上）<br>他の人と被らない言葉にしよう！</div>
+    <button class="btn btn-b" style="max-width:200px;margin:0 auto;display:block" onclick="doSetup()">決定！</button>
+  </div>
+</div>
+
+<header class="hdr">
+  <div class="hdr-row">
+    <div>
+      <div class="app-name">💰 かけいぼ</div>
+      <div class="app-sub">スマホ・iPad・PC どこからでも</div>
+    </div>
+    <button class="sync-pill" onclick="doSync()">
+      <div class="dot ok" id="sdot"></div>
+      <span id="slbl">同期済み</span>
+    </button>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="pg-home" class="page on">
+    <select id="msel" class="msel" onchange="renderHome()"></select>
+    <div class="scards">
+      <div class="sc inc"><div class="sc-lbl">📈 収入</div><div class="sc-val" id="h-inc">¥0</div></div>
+      <div class="sc exp"><div class="sc-lbl">📉 支出</div><div class="sc-val" id="h-exp">¥0</div></div>
+      <div class="sc bal"><div class="sc-lbl">💳 収支</div><div class="sc-val" id="h-bal">¥0</div></div>
+    </div>
+    <div class="card">
+      <div class="card-h">🎯 予算の使い具合</div>
+      <div class="card-b" id="bprog"></div>
+    </div>
+    <div class="card">
+      <div class="card-h">📂 カテゴリー別支出</div>
+      <div class="card-b"><div class="catlist" id="catlist"></div></div>
+    </div>
+    <div class="card">
+      <div class="card-h">🕐 今月の記録</div>
+      <div class="txlist" id="txlist"></div>
+    </div>
+  </div>
+
+  <div id="pg-input" class="page">
+    <div class="card">
+      <div class="card-h">➕ お金を記録する</div>
+      <div class="card-b">
+        <div class="fgrid">
+          <div class="fg"><label>📅 日付</label><input type="date" id="f-date"></div>
+          <div class="fg"><label>💴 金額（円）</label><input type="number" id="f-amt" placeholder="例: 500" inputmode="numeric"></div>
+          <div class="fg"><label>📂 カテゴリー</label>
+            <select id="f-cat">
+              <option value="income">💚 収入</option>
+              <option value="rent">🏠 家賃</option>
+              <option value="gas">🔥 ガス代</option>
+              <option value="electric">⚡ 電気代</option>
+              <option value="savings">🏦 貯蓄費</option>
+              <option value="food" selected>🛒 食費</option>
+              <option value="eat-out">🍔 外食</option>
+              <option value="transport">🚃 交通費</option>
+              <option value="daily">🧴 生活必需品</option>
+              <option value="sub">📱 サブスク・通信</option>
+              <option value="other">📦 その他</option>
+            </select>
+          </div>
+          <div class="fg"><label>📝 メモ</label><input type="text" id="f-note" placeholder="例: マクドナルド"></div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-g" onclick="addTx('inc')">📈 収入として記録</button>
+          <button class="btn btn-r" onclick="addTx('exp')">📉 支出として記録</button>
+        </div>
+        <div class="fb" id="f-fb"></div>
+      </div>
+    </div>
+    <div class="tips">
+      💡 <strong>記録のコツ</strong><br>
+      レシートをもらったらすぐ入力しよう<br>
+      ICOCAチャージは「🚃 交通費」を選ぼう<br>
+      サブスクの引き落としも忘れずに！<br>
+      現金払いもその場で入力が鉄則！
+    </div>
+  </div>
+
+  <div id="pg-check" class="page">
+    <div class="prog-box">
+      <div style="font-size:.75rem;color:var(--txt3);font-weight:700;margin-bottom:4px">📊 全体の進捗</div>
+      <div class="prog-big" id="cl-n">0</div>
+      <div style="font-size:.82rem;color:var(--txt3);margin-top:2px" id="cl-of">/ 0 項目クリア</div>
+      <div class="pb-track" style="margin-top:10px;height:10px">
+        <div class="pb-fill" id="cl-bar" style="width:0%;background:linear-gradient(90deg,var(--blue),var(--green))"></div>
+      </div>
+    </div>
+    <div id="cl-body"></div>
+  </div>
+
+  <div id="pg-budget" class="page">
+    <div class="card">
+      <div class="card-h">🎯 月の予算を設定する</div>
+      <div class="card-b">
+        <p style="font-size:.82rem;color:var(--txt2);margin-bottom:14px;line-height:1.7">各カテゴリーの月予算を入力してください。ホームで使い具合がリアルタイムで確認できます。</p>
+        <div class="bgrid" id="bgrid"></div>
+        <button class="btn btn-b" style="margin-top:14px" onclick="saveBudget()">💾 予算を保存・同期</button>
+        <div class="fb" id="b-fb"></div>
+      </div>
+    </div>
+    <div class="hint-box">
+      🏠 <strong>家賃</strong>：49,000〜50,000円<br>
+      🔥 <strong>ガス代</strong>：2,000〜5,000円<br>
+      ⚡ <strong>電気代</strong>：2,000〜5,000円<br>
+      🏦 <strong>貯蓄費</strong>：5,000〜20,000円（先取り！）<br>
+      🛒 <strong>食費</strong>：15,000〜20,000円<br>
+      🍔 <strong>外食</strong>：5,000〜8,000円<br>
+      🚃 <strong>交通費</strong>：5,000〜8,000円<br>
+      🧴 <strong>生活必需品</strong>：5,000円<br>
+      📱 <strong>サブスク・通信</strong>：8,000〜12,000円
+    </div>
+    <div class="card" style="margin-top:12px">
+      <div class="card-h">⚙️ 設定</div>
+      <div class="card-b">
+        <div class="srow">
+          <span style="font-size:.85rem;font-weight:700;color:var(--txt)">🔑 合言葉</span>
+          <span style="font-size:.82rem;color:var(--blue);font-weight:700;letter-spacing:1.5px" id="key-show">-</span>
+        </div>
+        <div class="srow">
+          <span style="font-size:.78rem;color:var(--txt3);line-height:1.6;flex:1;margin-right:12px">別のデバイスで同じ合言葉を入力するとデータが共有されるよ！</span>
+          <button class="btn-sm" onclick="changeKey()">変更</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<nav class="bnav">
+  <button class="bn on" onclick="goPage('home',this)"><span class="ic">📊</span>ホーム</button>
+  <button class="bn" onclick="goPage('input',this)"><span class="ic">➕</span>記録</button>
+  <button class="bn" onclick="goPage('check',this)"><span class="ic">✅</span>チェック</button>
+  <button class="bn" onclick="goPage('budget',this)"><span class="ic">🎯</span>予算</button>
+</nav>
+
+<script>
+const C={income:{l:"収入",e:"💚",c:"#16a34a"},rent:{l:"家賃",e:"🏠",c:"#7c3aed"},gas:{l:"ガス代",e:"🔥",c:"#c2410c"},electric:{l:"電気代",e:"⚡",c:"#a16207"},savings:{l:"貯蓄費",e:"🏦",c:"#0f766e"},food:{l:"食費",e:"🛒",c:"#92400e"},"eat-out":{l:"外食",e:"🍔",c:"#b91c1c"},transport:{l:"交通費",e:"🚃",c:"#1d4ed8"},daily:{l:"生活必需品",e:"🧴",c:"#15803d"},sub:{l:"サブスク",e:"📱",c:"#be185d"},other:{l:"その他",e:"📦",c:"#64748b"}};
+const ECATS=["rent","gas","electric","savings","food","eat-out","transport","daily","sub","other"];
+const SEED=[{id:1,date:"2026-04-01",amount:5639,type:"income",category:"income",note:"3月末繰越残高"},{id:2,date:"2026-04-03",amount:710,type:"expense",category:"transport",note:"交通費 帰省"},{id:3,date:"2026-04-05",amount:710,type:"expense",category:"transport",note:"交通費 帰省"},{id:4,date:"2026-04-10",amount:710,type:"expense",category:"transport",note:"交通費 帰省"},{id:5,date:"2026-04-12",amount:710,type:"expense",category:"transport",note:"交通費 帰省"},{id:6,date:"2026-04-15",amount:6088,type:"expense",category:"other",note:"仁子の楽天銀行へ（3月固定費返済）"},{id:7,date:"2026-04-24",amount:2422,type:"expense",category:"electric",note:"電気代"},{id:8,date:"2026-04-25",amount:49000,type:"expense",category:"rent",note:"家賃"}];
+const CL=[{id:"red",lbl:"🔴 今すぐやること！",cls:"cl-red",items:[{id:"r1",t:"使途不明金を調べた",s:"財布・ICカード・生協の残高と履歴を確認する"},{id:"r2",t:"サブスクを全部リストアップした",s:"銀行・クレカ明細で毎月同じ金額の引き落としを探す"},{id:"r3",t:"使っていないサブスクを解約した",s:"Netflix・abceed・Amazon Primeなど本当に必要か確認"},{id:"r4",t:"ICOCAの利用履歴を確認した",s:"アプリまたは駅の機械で確認できる"},{id:"r5",t:"現金払いのレシートを集めて記録した",s:"コンビニ・マクドのレシートをとっておく習慣をつける"}]},{id:"orange",lbl:"🟡 今月中にやること",cls:"cl-orange",items:[{id:"o1",t:"月の最低限必要な金額を計算した",s:"家賃＋食費＋通信費＋生活費の合計を出す"},{id:"o2",t:"外食の週あたり上限ルールを決めた",s:"例：マクド週2回まで、外食全体で週3,000円まで"},{id:"o3",t:"スーパー・コープでまとめ買いを始めた",s:"コンビニより安く買えるものを意識して選ぶ"},{id:"o4",t:"1週間ルールを守れたか確認した",s:"週末に振り返って反省点をメモする"}]},{id:"green",lbl:"🟢 来月から継続すること",cls:"cl-green",items:[{id:"g1",t:"貯蓄用の口座を作った",s:"ゆうちょや地方銀行でOK。給料と分けることが大事"},{id:"g2",t:"給料日に先取り貯蓄を始めた",s:"まずは月5,000〜10,000円から。残ったお金で生活する"},{id:"g3",t:"家計簿を毎月カテゴリー別に記録している",s:"このアプリを使って分けて記録する"},{id:"g4",t:"使途不明金が1ヶ月ゼロになった！",s:"全支出を記録できた月が1ヶ月あったらゴール"},{id:"g5",t:"3ヶ月連続で黒字を達成した！",s:"毎月の収支がプラスになる状態が続いている"},{id:"g6",t:"緊急用貯金5万円が貯まった！",s:"万が一の時に使える「手をつけないお金」が5万円以上ある"}]}];
+
+let uKey="";
+let ST={transactions:[...SEED],checks:{},budgets:{rent:50000,gas:3000,electric:3000,savings:10000,food:18000,"eat-out":8000,transport:6000,daily:5000,sub:10000,other:5000}};
+
+function lk(k){return"kb6_"+k}
+function saveLocal(){try{localStorage.setItem(lk(uKey),JSON.stringify(ST))}catch(e){}}
+function loadLocal(){try{const s=localStorage.getItem(lk(uKey));if(s){ST=JSON.parse(s);return true}}catch(e){}return false}
+
+function setSyn(s,l){document.getElementById("sdot").className="dot "+s;document.getElementById("slbl").textContent=l}
+
+async function cloudLoad(){
+  if(!uKey)return;
+  setSyn("busy","読み込み中...");
+  try{
+    const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:1000,system:"Storage. storage_get:KEY return JSON or NULL. storage_set:KEY:VAL return OK. Only the value, nothing else.",messages:[{role:"user",content:"storage_get:kb6_"+uKey}]})});
+    const d=await r.json();
+    const t=(d.content?.[0]?.text||"").trim();
+    if(t&&t!=="NULL"){try{const p=JSON.parse(t);if(p&&Array.isArray(p.transactions)){ST=p;saveLocal();setSyn("ok","同期済み ✓");return}}catch(e){}}
+    await cloudSave();
+  }catch(e){setSyn("off","オフライン");loadLocal()}
+}
+
+async function cloudSave(){
+  if(!uKey)return;
+  setSyn("busy","保存中...");
+  saveLocal();
+  try{
+    await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:100,system:"Storage. storage_get:KEY return JSON or NULL. storage_set:KEY:VAL return OK. Only the value, nothing else.",messages:[{role:"user",content:"storage_set:kb6_"+uKey+":"+JSON.stringify(ST)}]})});
+    setSyn("ok","同期済み ✓");
+  }catch(e){setSyn("off","オフライン（ローカル保存済み）")}
+}
+
+async function doSync(){if(!uKey){showModal();return}await cloudLoad();renderAll()}
+
+function showModal(){document.getElementById("modal").style.display="flex";setTimeout(()=>document.getElementById("key-in").focus(),120)}
+function hideModal(){document.getElementById("modal").style.display="none"}
+async function doSetup(){
+  const k=document.getElementById("key-in").value.trim().replace(/\s+/g,"");
+  if(k.length<4){alert("合言葉は4文字以上にしてください！");return}
+  uKey=k;localStorage.setItem("kb6_key",uKey);
+  document.getElementById("key-show").textContent=uKey;
+  hideModal();await cloudLoad();renderAll()
+}
+function changeKey(){if(confirm("合言葉を変えると別のデータになります。本当に変更しますか？")){document.getElementById("key-in").value="";showModal()}}
+
+function buildMonths(){
+  const sel=document.getElementById("msel");
+  sel.innerHTML="";
+  const now=new Date();
+  // 表示範囲: 2026年4月 〜 2026年7月（固定）
+  const months=[
+    {y:2026,m:7,l:"2026年7月"},
+    {y:2026,m:6,l:"2026年6月"},
+    {y:2026,m:5,l:"2026年5月"},
+    {y:2026,m:4,l:"2026年4月"},
+  ];
+  months.forEach(({y,m,l})=>{
+    const val=y+"-"+String(m).padStart(2,"0");
+    const o=document.createElement("option");
+    o.value=val; o.textContent=l;
+    // 今月 or 4月をデフォルト（4月がデフォルト）
+    if(y===now.getFullYear()&&m===now.getMonth()+1) o.selected=true;
+    sel.appendChild(o);
+  });
+  // 選択済みがなければ4月をデフォルト
+  if(!sel.value) sel.value="2026-04";
+}
+
+window.addEventListener("load",async()=>{
+  buildMonths();
+  document.getElementById("f-date").value=new Date().toISOString().split("T")[0];
+  document.getElementById("key-in").addEventListener("keydown",e=>{if(e.key==="Enter")doSetup()});
+  uKey=localStorage.getItem("kb6_key")||"";
+  if(!uKey){renderAll();showModal()}
+  else{document.getElementById("key-show").textContent=uKey;await cloudLoad();renderAll()}
+});
+
+function goPage(id,btn){
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("on"));
+  document.querySelectorAll(".bn").forEach(b=>b.classList.remove("on"));
+  document.getElementById("pg-"+id).classList.add("on");
+  if(btn)btn.classList.add("on");
+  if(id==="home")renderHome();
+  if(id==="check")renderChecklist();
+  if(id==="budget")renderBudgetPage()
+}
+function renderAll(){renderHome();renderChecklist();renderBudgetPage()}
+
+function renderHome(){
+  const month=document.getElementById("msel").value;
+  const txs=ST.transactions.filter(t=>t.date.startsWith(month));
+  let inc=0,exp=0;const ct={};
+  txs.forEach(t=>{if(t.type==="income")inc+=t.amount;else{exp+=t.amount;ct[t.category]=(ct[t.category]||0)+t.amount}});
+  const bal=inc-exp;
+  document.getElementById("h-inc").textContent="¥"+inc.toLocaleString();
+  document.getElementById("h-exp").textContent="¥"+exp.toLocaleString();
+  const bEl=document.getElementById("h-bal");
+  bEl.textContent=(bal<0?"-¥":"¥")+Math.abs(bal).toLocaleString();
+  bEl.className="sc-val"+(bal<0?" neg":"");
+  const bp=document.getElementById("bprog");bp.innerHTML="";
+  ECATS.forEach(cat=>{
+    const budget=ST.budgets[cat]||0;if(!budget)return;
+    const spent=ct[cat]||0;const pct=Math.min(100,Math.round(spent/budget*100));
+    const col=pct>100?"#ef4444":pct>80?"#f97316":"#22c55e";
+    bp.innerHTML+=`<div class="pb"><div class="pb-top"><span>${C[cat].e} ${C[cat].l}</span><span style="color:${col};font-weight:900">¥${spent.toLocaleString()} / ¥${budget.toLocaleString()} (${pct}%)</span></div><div class="pb-track"><div class="pb-fill" style="width:${pct}%;background:${col}"></div></div></div>`
+  });
+  if(!bp.innerHTML)bp.innerHTML='<div style="color:var(--txt3);font-size:.82rem">「予算」タブで月の予算を設定しよう！</div>';
+  const cl=document.getElementById("catlist");
+  const sorted=Object.entries(ct).sort((a,b)=>b[1]-a[1]);
+  cl.innerHTML=sorted.length?sorted.map(([cat,amt])=>{const cc=C[cat]||C.other;return`<div class="ci"><div class="ci-dot" style="background:${cc.c}"></div><div class="ci-name">${cc.e} ${cc.l}</div><div class="ci-amt">¥${amt.toLocaleString()}</div></div>`}).join(''):'<div style="color:var(--txt3);font-size:.82rem;grid-column:1/-1">まだ支出の記録がありません</div>';
+  const tl=document.getElementById("txlist");
+  const s2=[...txs].sort((a,b)=>b.date.localeCompare(a.date));
+  tl.innerHTML=s2.length?s2.map(t=>{const cc=C[t.category]||C.other;const day=parseInt(t.date.split("-")[2]);return`<div class="tx"><span class="tx-d">${day}日</span><span class="tx-b b-${t.category}">${cc.e} ${cc.l}</span><span class="tx-n">${t.note}</span><span class="tx-a ${t.type}">${t.type==="income"?"+":"-"}¥${t.amount.toLocaleString()}</span><button class="tx-x" onclick="delTx(${t.id})">🗑</button></div>`}).join(''):'<div class="empty">📭 この月の記録はまだありません<br>「記録」タブから入力しよう！</div>'
+}
+
+async function addTx(mode){
+  const date=document.getElementById("f-date").value;
+  const amt=parseInt(document.getElementById("f-amt").value);
+  const cat=document.getElementById("f-cat").value;
+  const note=document.getElementById("f-note").value.trim();
+  const fb=document.getElementById("f-fb");
+  if(!date||!amt||amt<=0){fb.style.color="var(--red)";fb.textContent="⚠ 日付と金額を入力してください";return}
+  const type=cat==="income"?"income":(mode==="exp"?"expense":"income");
+  ST.transactions.push({id:Date.now(),date,amount:amt,type,category:cat,note:note||(C[cat]?.l||"")});
+  document.getElementById("msel").value=date.substring(0,7);
+  fb.style.color="var(--green)";fb.textContent=`✅ ${type==="income"?"収入":"支出"} ¥${amt.toLocaleString()} を記録しました！`;
+  document.getElementById("f-amt").value="";document.getElementById("f-note").value="";
+  setTimeout(()=>fb.textContent="",2800);
+  await cloudSave();renderHome()
+}
+
+async function delTx(id){ST.transactions=ST.transactions.filter(t=>t.id!==id);await cloudSave();renderHome()}
+
+function renderChecklist(){
+  const body=document.getElementById("cl-body");body.innerHTML="";
+  let total=0,done=0;
+  CL.forEach(s=>{total+=s.items.length;done+=s.items.filter(i=>ST.checks[i.id]).length});
+  document.getElementById("cl-n").textContent=done;
+  document.getElementById("cl-of").textContent="/ "+total+" 項目クリア";
+  document.getElementById("cl-bar").style.width=(total?Math.round(done/total*100):0)+"%";
+  CL.forEach(sec=>{
+    const wrap=document.createElement("div");wrap.className="cl-sec";
+    wrap.innerHTML=`<div class="cl-hdr ${sec.cls}">${sec.lbl}</div>`+
+      sec.items.map(item=>`<div class="cli ${ST.checks[item.id]?"done":""}" onclick="toggleCheck('${item.id}')"><div class="clbox">${ST.checks[item.id]?"✓":""}</div><div class="cl-txt">${item.t}<div class="cl-sub">${item.s}</div></div></div>`).join("");
+    body.appendChild(wrap)
+  })
+}
+
+async function toggleCheck(id){ST.checks[id]=!ST.checks[id];renderChecklist();await cloudSave()}
+
+function renderBudgetPage(){
+  document.getElementById("bgrid").innerHTML=ECATS.map(cat=>`<div class="bi"><div class="bi-cat">${C[cat].e} ${C[cat].l}</div><div class="bi-row"><input type="number" class="bi-inp" id="bi-${cat.replace("-","_")}" value="${ST.budgets[cat]||""}" placeholder="0" inputmode="numeric"><span class="bi-yen">円</span></div></div>`).join("")
+}
+
+async function saveBudget(){
+  ECATS.forEach(cat=>{const el=document.getElementById("bi-"+cat.replace("-","_"));if(el){const v=parseInt(el.value);ST.budgets[cat]=isNaN(v)?0:v}});
+  await cloudSave();
+  const fb=document.getElementById("b-fb");fb.style.color="var(--green)";fb.textContent="✅ 保存・クラウドに同期しました！";
+  setTimeout(()=>fb.textContent="",2800)
+}
+</script>
+</body>
+</html>
